@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hardware POS — Mfumo wa Mauzo na Stoo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #receipt-print-area, #receipt-print-area * { visibility: visible !important; }
+      #receipt-print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: white !important;
+        padding: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold">
+          <i data-lucide="hammer" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Hardware POS</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Mauzo, Vipimo &amp; Stoo</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto" aria-label="Menyu kuu">
+        <button type="button" data-tab="pos" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap bg-amber-500 text-slate-950">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span>Mauzo (POS)</span>
+        </button>
+        <button type="button" data-tab="inventory" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+          <i data-lucide="package" class="w-4 h-4"></i>
+          <span>Stoo</span>
+          <span id="low-stock-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-500 text-white">0</span>
+        </button>
+        <button type="button" data-tab="credits" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>Madeni &amp; Nukuu</span>
+        </button>
+        <button type="button" data-tab="reports" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>Ripoti</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- TAB 1: POS REGISTER -->
+    <section id="tab-pos" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Product Catalog -->
+      <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+        <!-- Search & Mode Controls -->
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="pos-search"
+              type="text"
+              placeholder="Tafuta bidhaa kwa jina au SKU (mf. Saruji, SAR-001)..."
+              class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-medium text-slate-500">Bei:</span>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+              <button type="button" id="mode-retail" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">
+                Rejareja
+              </button>
+              <button type="button" id="mode-wholesale" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">
+                Jumla (Fundi)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Pills -->
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+        <!-- Product Grid -->
+        <div id="pos-product-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Right: Cart & Checkout -->
+      <div class="lg:col-span-5 xl:col-span-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col sticky top-20">
+          <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-amber-600"></i>
+              <h2 class="font-bold text-slate-900">Kikapu cha Mauzo</h2>
+            </div>
+            <button type="button" id="clear-cart-btn" class="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-40" disabled>
+              Futa Zote
+            </button>
+          </div>
+
+          <!-- Cart Items -->
+          <div id="cart-items-list" class="p-4 max-h-72 overflow-y-auto divide-y divide-slate-100">
+            <p class="text-sm text-slate-400 text-center py-6">Hakuna bidhaa kwenye kikapu. Chagua bidhaa kushoto.</p>
+          </div>
+
+          <!-- Totals & Checkout Form -->
+          <div class="p-4 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="checkout-customer" class="block text-xs font-medium text-slate-600 mb-1">Jina la Mteja (Si lazima)</label>
+                <input id="checkout-customer" type="text" placeholder="Mf. Fundi Juma" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label for="checkout-discount" class="block text-xs font-medium text-slate-600 mb-1">Punguzo (TZS)</label>
+                <input id="checkout-discount" type="number" min="0" value="0" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="checkout-payment" class="block text-xs font-medium text-slate-600 mb-1">Njia ya Malipo</label>
+              <select id="checkout-payment" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="Taslimu">Taslimu (Cash)</option>
+                <option value="Simu">Lipa kwa Simu (M-Pesa / Mixx / Airtel)</option>
+                <option value="Benki">Kadi / Benki</option>
+                <option value="Mkopo">Mkopo (Credit / Lipa Baadaye)</option>
+              </select>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 space-y-1 text-sm">
+              <div class="flex justify-between text-slate-600">
+                <span>Jumla Ndogo:</span>
+                <span id="cart-subtotal">TZS 0</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Punguzo:</span>
+                <span id="cart-discount-display" class="text-emerald-600">- TZS 0</span>
+              </div>
+              <div class="flex justify-between text-base font-bold text-slate-900 pt-1">
+                <span>Jumla ya Kulipa:</span>
+                <span id="cart-total" class="text-amber-700">TZS 0</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" id="save-quote-btn" class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center gap-1.5" disabled>
+                <i data-lucide="bookmark" class="w-4 h-4"></i>
+                <span>Hifadhi Nukuu</span>
+              </button>
+              <button type="button" id="complete-sale-btn" class="px-3 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold disabled:opacity-40 flex items-center justify-center gap-1.5 shadow-sm" disabled>
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Maliza Mauzo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTORY / STOO -->
+    <section id="tab-inventory" class="tab-panel hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Usimamizi wa Stoo (Inventory)</h2>
+          <p class="text-xs text-slate-500">Fuatilia idadi ya bidhaa, ongeza mzigo mpya, au sajili bidhaa mpya.</p>
+        </div>
+        <button type="button" id="open-add-product-btn" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 self-start sm:self-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Ongeza Bidhaa Mpya</span>
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-3 px-4">SKU &amp; Bidhaa</th>
+              <th class="py-3 px-4">Kipimo Msingi</th>
+              <th class="py-3 px-4">Bei Kununua</th>
+              <th class="py-3 px-4">Rejareja / Jumla</th>
+              <th class="py-3 px-4">Stoo Iliyopo</th>
+              <th class="py-3 px-4 text-right">Hatua</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: CREDITS & QUOTATIONS -->
+    <section id="tab-credits" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Mikopo -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-slate-900">Mauzo ya Mkopo (Madeni)</h2>
+            <p class="text-xs text-slate-500">Wateja au mafundi wanaodaiwa</p>
+          </div>
+          <span id="total-credit-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">TZS 0</span>
+        </div>
+        <div id="credits-list" class="p-4 space-y-3"></div>
+      </div>
+
+      <!-- Quotations -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
+        <div class="p-4 border-b border-slate-200">
+          <h2 class="font-bold text-slate-900">Nukuu za Bei (Quotations)</h2>
+          <p class="text-xs text-slate-500">Geuza nukuu kuwa mauzo halisi kwa kubofya mara moja</p>
+        </div>
+        <div id="quotes-list" class="p-4 space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REPORTS -->
+    <section id="tab-reports" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Jumla ya Mauzo</p>
+          <p id="rep-total-sales" class="text-2xl font-extrabold text-slate-900 mt-1">TZS 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Faida Halisi (Makadirio)</p>
+          <p id="rep-total-profit" class="text-2xl font-extrabold text-emerald-600 mt-1">TZS 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Fedha Iliyopokelewa</p>
+          <p id="rep-cash-collected" class="text-2xl font-extrabold text-amber-600 mt-1">TZS 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Idadi ya Risiti</p>
+          <p id="rep-receipt-count" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="font-bold text-slate-900">Historia ya Mauzo</h2>
+          <button type="button" id="reset-demo-btn" class="text-xs font-medium text-slate-500 hover:text-red-600">
+            Rejesha Data za Mwanzo
+          </button>
+        </div>
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-3 px-4">Risiti #</th>
+              <th class="py-3 px-4">Muda</th>
+              <th class="py-3 px-4">Mteja</th>
+              <th class="py-3 px-4">Malipo</th>
+              <th class="py-3 px-4">Jumla</th>
+              <th class="py-3 px-4 text-right">Risiti</th>
+            </tr>
+          </thead>
+          <tbody id="sales-history-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: RECEIPT -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 bg-slate-950/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div id="receipt-print-area" class="p-6 overflow-y-auto text-sm font-mono text-slate-800 space-y-3">
+        <div class="text-center border-b border-dashed border-slate-300 pb-3">
+          <h3 class="text-base font-bold text-slate-900">DUKA LA HARDWARE</h3>
+          <p class="text-xs text-slate-500">Vifaa vya Ujenzi &amp; Rangi</p>
+          <p id="rec-meta" class="text-xs text-slate-600 mt-1"></p>
+        </div>
+        <div id="rec-items" class="space-y-1.5 border-b border-dashed border-slate-300 pb-3"></div>
+        <div id="rec-totals" class="space-y-1 text-xs"></div>
+        <div class="text-center pt-2 text-[11px] text-slate-500">
+          Asante kwa kufanya biashara nasi!
+        </div>
+      </div>
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex gap-2 justify-end">
+        <button type="button" id="close-receipt-btn" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-100">
+          Funga
+        </button>
+        <button type="button" id="print-receipt-btn" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 flex items-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Chapisha</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD PRODUCT -->
+  <div id="add-product-modal" class="fixed inset-0 z-50 bg-slate-950/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Sajili Bidhaa Mpya</h3>
+        <button type="button" id="close-add-product-btn" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="add-product-form" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Jina la Bidhaa</label>
+            <input id="new-prod-name" required type="text" placeholder="Mf. Koki ya Maji" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">SKU / Msimbo</label>
+            <input id="new-prod-sku" required type="text" placeholder="Mf. PLU-010" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Kundi (Category)</label>
+            <select id="new-prod-cat" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+              <option value="Saruji & Chuma">Saruji &amp; Chuma</option>
+              <option value="Misumari & Skrubu">Misumari &amp; Skrubu</option>
+              <option value="Bomba & Plambing">Bomba &amp; Plambing</option>
+              <option value="Rangi">Rangi</option>
+              <option value="Umeme">Umeme</option>
+              <option value="Zana">Zana</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Kipimo Msingi</label>
+            <input id="new-prod-unit" required type="text" placeholder="Mf. Kipande, Kg, Mfuko" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Bei Kununua</label>
+            <input id="new-prod-cost" required type="number" min="1" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Bei Rejareja</label>
+            <input id="new-prod-retail" required type="number" min="1" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Bei Jumla</label>
+            <input id="new-prod-wholesale" required type="number" min="1" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Idadi Stoo</label>
+            <input id="new-prod-stock" required type="number" min="0" value="20" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tahadhari Stoo Ndogo</label>
+            <input id="new-prod-low" required type="number" min="1" value="5" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">
+          Hifadhi Bidhaa
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RESTOCK -->
+  <div id="restock-modal" class="fixed inset-0 z-50 bg-slate-950/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Jaza Stoo</h3>
+      <p id="restock-prod-label" class="text-sm text-slate-600"></p>
+      <form id="restock-form" class="space-y-3">
+        <input type="hidden" id="restock-prod-id" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Kiasi cha Kuongeza</label>
+          <input id="restock-qty" type="number" min="1" value="10" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div class="flex gap-2 justify-end">
+          <button type="button" id="close-restock-btn" class="px-4 py-2 rounded-lg border border-slate-300 text-sm">Ghairi</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">Ongeza Stoo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'hardware_pos_state_v1';
+
+      const DEFAULT_PRODUCTS = [
+        {
+          id: 'p1', sku: 'SAR-001', name: 'Saruji (Cement 50kg)', category: 'Saruji & Chuma',
+          baseUnit: 'Mfuko', cost: 15500, retail: 17500, wholesale: 16800,
+          stock: 120, lowStock: 20, altUnit: null
+        },
+        {
+          id: 'p2', sku: 'NON-012', name: 'Nondo 12mm (6m)', category: 'Saruji & Chuma',
+          baseUnit: 'Kipande', cost: 18000, retail: 21000, wholesale: 19800,
+          stock: 85, lowStock: 15, altUnit: null
+        },
+        {
+          id: 'p3', sku: 'MIS-003', name: 'Misumari 3"', category: 'Misumari & Skrubu',
+          baseUnit: 'Kg', cost: 3200, retail: 4000, wholesale: 3600,
+          stock: 75, lowStock: 15, altUnit: { name: 'Katoni (25kg)', factor: 25 }
+        },
+        {
+          id: 'p4', sku: 'BOM-034', name: 'Bomba la PVC 3/4"', category: 'Bomba & Plambing',
+          baseUnit: 'Mita', cost: 1500, retail: 2200, wholesale: 1900,
+          stock: 180, lowStock: 30, altUnit: { name: 'Kipande (6m)', factor: 6 }
+        },
+        {
+          id: 'p5', sku: 'RAN-020', name: 'Rangi ya Maji (White)', category: 'Rangi',
+          baseUnit: 'Ndoo 20L', cost: 48000, retail: 58000, wholesale: 54000,
+          stock: 14, lowStock: 5, altUnit: null
+        },
+        {
+          id: 'p6', sku: 'BAT-028', name: 'Bati Mgongo Mpana 28G', category: 'Saruji & Chuma',
+          baseUnit: 'Kipande', cost: 24000, retail: 28500, wholesale: 27000,
+          stock: 60, lowStock: 12, altUnit: null
+        },
+        {
+          id: 'p7', sku: 'UME-025', name: 'Waya wa Umeme 2.5mm', category: 'Umeme',
+          baseUnit: 'Mita', cost: 1100, retail: 1500, wholesale: 1300,
+          stock: 300, lowStock: 50, altUnit: { name: 'Roll (100m)', factor: 100 }
+        },
+        {
+          id: 'p8', sku: 'ZAN-001', name: 'Nyundo ya Chuma', category: 'Zana',
+          baseUnit: 'Kipande', cost: 9500, retail: 14000, wholesale: 12000,
+          stock: 8, lowStock: 10, altUnit: null
+        }
+      ];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.products)) return parsed;
+          }
+        } catch (e) {}
+        return {
+          products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+          sales: [],
+          quotes: []
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            products: state.products,
+            sales: state.sales,
+            quotes: state.quotes
+          }));
+        } catch (e) {}
+      }
+
+      const initial = loadState();
+      const state = {
+        activeTab: 'pos',
+        priceMode: 'retail',
+        selectedCategory: 'Zote',
+        searchQuery: '',
+        products: initial.products,
+        cart: [],
+        sales: initial.sales,
+        quotes: initial.quotes
+      };
+
+      function fmt(num) {
+        return 'TZS ' + Math.round(Number(num) || 0).toLocaleString('en-US');
+      }
+
+      function showToast(msg, type) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'bg-red-600' : 'bg-slate-900';
+        el.className = bg + ' text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-lg shadow-lg pointer-events-auto transition-opacity duration-300';
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0');
+          setTimeout(() => el.remove(), 300);
+        }, 2600);
+      }
+
+      function getUnitPrice(product, factor) {
+        const base = state.priceMode === 'wholesale' ? product.wholesale : product.retail;
+        return base * factor;
+      }
+
+      function addToCart(productId, unitName, factor) {
+        const prod = state.products.find(p => p.id === productId);
+        if (!prod) return;
+        const neededBase = factor;
+        const existingInCartBase = state.cart
+          .filter(c => c.productId === productId)
+          .reduce((sum, c) => sum + c.qty * c.factor, 0);
+
+        if (existingInCartBase + neededBase > prod.stock) {
+          showToast('Stoo haitoshi kwa ' + prod.name + '!', 'error');
+          return;
+        }
+
+        const existingLine = state.cart.find(c => c.productId === productId && c.unitName === unitName);
+        if (existingLine) {
+          existingLine.qty += 1;
+        } else {
+          state.cart.push({
+            productId: prod.id,
+            name: prod.name,
+            unitName: unitName,
+            factor: factor,
+            qty: 1,
+            unitPrice: getUnitPrice(prod, factor),
+            unitCost: prod.cost * factor
+          });
+        }
+        renderCart();
+      }
+
+      function updateCartPricesForMode() {
+        state.cart.forEach(item => {
+          const prod = state.products.find(p => p.id === item.productId);
+          if (prod) {
+            item.unitPrice = getUnitPrice(prod, item.factor);
+          }
+        });
+      }
+
+      function renderCategories() {
+        const cats = ['Zote', ...new Set(state.products.map(p => p.category))];
+        const wrap = document.getElementById('category-pills');
+        wrap.innerHTML = cats.map(cat => {
+          const active = state.selectedCategory === cat;
+          const cls = active
+            ? 'bg-slate-900 text-white border-slate-900'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+          return `<button type="button" data-cat="${cat}" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap ${cls}">${cat}</button>`;
+        }).join('');
+      }
+
+      function renderProducts() {
+        const grid = document.getElementById('pos-product-grid');
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.products.filter(p => {
+          const matchCat = state.selectedCategory === 'Zote' || p.category === state.selectedCategory;
+          const matchSearch = !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+          return matchCat && matchSearch;
+        });
+
+        if (filtered.length === 0) {
+          grid.innerHTML = '<div class="col-span-full bg-white p-8 rounded-xl border border-slate-200 text-center text-sm text-slate-500">Hakuna bidhaa iliyopatikana.</div>';
+          return;
+        }
+
+        grid.innerHTML = filtered.map(p => {
+          const basePrice = state.priceMode === 'wholesale' ? p.wholesale : p.retail;
+          const isLow = p.stock <= p.lowStock;
+          const outOfStock = p.stock <= 0;
+          const stockBadge = outOfStock
+            ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-100 text-red-700">Imeisha</span>'
+            : isLow
+              ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">Chache: ${p.stock} ${p.baseUnit}</span>`
+              : `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700">Stoo: ${p.stock} ${p.baseUnit}</span>`;
+
+          const altBtn = p.altUnit
+            ? `<button type="button" data-add="${p.id}" data-unit="${p.altUnit.name}" data-factor="${p.altUnit.factor}" ${p.stock < p.altUnit.factor ? 'disabled' : ''} class="add-cart-btn flex-1 px-2.5 py-2 rounded-lg border border-amber-500 text-amber-700 hover:bg-amber-50 text-xs font-semibold disabled:opacity-40">+ ${p.altUnit.name}</button>`
+            : '';
+
+          return `
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-[11px] font-mono text-slate-400">${p.sku}</span>
+                  ${stockBadge}
+                </div>
+                <h3 class="font-bold text-slate-900 text-sm mt-1 leading-snug">${p.name}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">${p.category}</p>
+              </div>
+              <div>
+                <div class="flex items-baseline justify-between mb-2">
+                  <span class="text-base font-extrabold text-slate-900">${fmt(basePrice)}</span>
+                  <span class="text-[11px] text-slate-500">/ ${p.baseUnit}</span>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" data-add="${p.id}" data-unit="${p.baseUnit}" data-factor="1" ${outOfStock ? 'disabled' : ''} class="add-cart-btn flex-1 px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-40">
+                    + ${p.baseUnit}
+                  </button>
+                  ${altBtn}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderCart() {
+        const list = document.getElementById('cart-items-list');
+        const clearBtn = document.getElementById('clear-cart-btn');
+        const quoteBtn = document.getElementById('save-quote-btn');
+        const saleBtn = document.getElementById('complete-sale-btn');
+
+        if (state.cart.length === 0) {
+          list.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Hakuna bidhaa kwenye kikapu. Chagua bidhaa kushoto.</p>';
+          clearBtn.disabled = true;
+          quoteBtn.disabled = true;
+          saleBtn.disabled = true;
+        } else {
+          clearBtn.disabled = false;
+          quoteBtn.disabled = false;
+          saleBtn.disabled = false;
+          list.innerHTML = state.cart.map((item, idx) => `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-slate-900 truncate">${item.name}</p>
+                <p class="text-[11px] text-slate-500">${fmt(item.unitPrice)} × ${item.qty} (${item.unitName})</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-cart-dec="${idx}" class="w-6 h-6 rounded border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold">-</button>
+                <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+                <button type="button" data-cart-inc="${idx}" class="w-6 h-6 rounded border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold">+</button>
+                <button type="button" data-cart-del="${idx}" class="ml-1 text-slate-400 hover:text-red-600 text-xs font-bold" title="Ondoa">✕</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        const subtotal = state.cart.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
+        const rawDiscount = Number(document.getElementById('checkout-discount').value) || 0;
+        const discount = Math.min(Math.max(0, rawDiscount), subtotal);
+        const total = Math.max(0, subtotal - discount);
+
+        document.getElementById('cart-subtotal').textContent = fmt(subtotal);
+        document.getElementById('cart-discount-display').textContent = '- ' + fmt(discount);
+        document.getElementById('cart-total').textContent = fmt(total);
+      }
+
+      function renderInventory() {
+        const tbody = document.getElementById('inventory-table-body');
+        const lowCount = state.products.filter(p => p.stock <= p.lowStock).length;
+        const badge = document.getElementById('low-stock-badge');
+        if (lowCount > 0) {
+          badge.textContent = String(lowCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        tbody.innerHTML = state.products.map(p => {
+          const isLow = p.stock <= p.lowStock;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4">
+                <p class="font-bold text-slate-900">${p.name}</p>
+                <p class="text-xs text-slate-400 font-mono">${p.sku} · ${p.category}</p>
+              </td>
+              <td class="py-3 px-4 text-slate-600">${p.baseUnit}${p.altUnit ? ' / ' + p.altUnit.name : ''}</td>
+              <td class="py-3 px-4 text-slate-600">${fmt(p.cost)}</td>
+              <td class="py-3 px-4">
+                <span class="font-semibold text-slate-900">${fmt(p.retail)}</span>
+                <span class="block text-xs text-slate-500">Jumla: ${fmt(p.wholesale)}</span>
+              </td>
+              <td class="py-3 px-4">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700'}">
+                  ${p.stock} ${p.baseUnit}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <button type="button" data-restock="${p.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100">
+                  + Jaza Stoo
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderCreditsAndQuotes() {
+        const credits = state.sales.filter(s => s.paymentMethod === 'Mkopo' && !s.paid);
+        const totalCredit = credits.reduce((sum, s) => sum + s.total, 0);
+        document.getElementById('total-credit-pill').textContent = fmt(totalCredit);
+
+        const creditsList = document.getElementById('credits-list');
+        if (credits.length === 0) {
+          creditsList.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Hakuna madeni yanayodaiwa kwa sasa.</p>';
+        } else {
+          creditsList.innerHTML = credits.map(s => `
+            <div class="p-3 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <p class="font-bold text-sm text-slate-900">${s.customer || 'Mteja Bila Jina'}</p>
+                <p class="text-xs text-slate-500">${s.receiptNo} · ${s.dateStr}</p>
+                <p class="text-sm font-extrabold text-red-600 mt-0.5">${fmt(s.total)}</p>
+              </div>
+              <button type="button" data-pay-credit="${s.id}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                Lipa Deni
+              </button>
+            </div>
+          `).join('');
+        }
+
+        const quotesList = document.getElementById('quotes-list');
+        if (state.quotes.length === 0) {
+          quotesList.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Hakuna nukuu zilizohifadhiwa.</p>';
+        } else {
+          quotesList.innerHTML = state.quotes.map(q => `
+            <div class="p-3 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <p class="font-bold text-sm text-slate-900">${q.customer || 'Mteja'}</p>
+                <p class="text-xs text-slate-500">${q.items.length} bidhaa · ${q.dateStr}</p>
+                <p class="text-sm font-extrabold text-slate-900 mt-0.5">${fmt(q.total)}</p>
+              </div>
+              <button type="button" data-load-quote="${q.id}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">
+                Pakia Kwenye POS
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+
+      function renderReports() {
+        const totalSales = state.sales.reduce((sum, s) => sum + s.total, 0);
+        const totalProfit = state.sales.reduce((sum, s) => sum + s.profit, 0);
+        const cashCollected = state.sales
+          .filter(s => s.paymentMethod !== 'Mkopo' || s.paid)
+          .reduce((sum, s) => sum + s.total, 0);
+
+        document.getElementById('rep-total-sales').textContent = fmt(totalSales);
+        document.getElementById('rep-total-profit').textContent = fmt(totalProfit);
+        document.getElementById('rep-cash-collected').textContent = fmt(cashCollected);
+        document.getElementById('rep-receipt-count').textContent = String(state.sales.length);
+
+        const tbody = document.getElementById('sales-history-body');
+        if (state.sales.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Bado hakuna mauzo yaliyofanyika.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = state.sales.slice().reverse().map(s => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-mono font-semibold text-slate-900">${s.receiptNo}</td>
+            <td class="py-3 px-4 text-xs text-slate-500">${s.dateStr}</td>
+            <td class="py-3 px-4 text-slate-700">${s.customer || 'Mteja wa Kawaida'}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${s.paymentMethod === 'Mkopo' && !s.paid ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'}">
+                ${s.paymentMethod}${s.paymentMethod === 'Mkopo' ? (s.paid ? ' (Amelipa)' : ' (Anadaiwa)') : ''}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-bold text-slate-900">${fmt(s.total)}</td>
+            <td class="py-3 px-4 text-right">
+              <button type="button" data-view-receipt="${s.id}" class="text-xs font-semibold text-amber-700 hover:underline">Angalia</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function openReceiptModal(sale) {
+        document.getElementById('rec-meta').textContent = `${sale.receiptNo} · ${sale.dateStr} · Mteja: ${sale.customer || 'Kawaida'}`;
+        document.getElementById('rec-items').innerHTML = sale.items.map(i => `
+          <div class="flex justify-between gap-2 text-xs">
+            <span>${i.name} (${i.qty} ${i.unitName})</span>
+            <span class="font-semibold">${fmt(i.unitPrice * i.qty)}</span>
+          </div>
+        `).join('');
+        document.getElementById('rec-totals').innerHTML = `
+          <div class="flex justify-between"><span>Jumla Ndogo:</span><span>${fmt(sale.subtotal)}</span></div>
+          <div class="flex justify-between"><span>Punguzo:</span><span>- ${fmt(sale.discount)}</span></div>
+          <div class="flex justify-between font-bold text-sm text-slate-900 pt-1"><span>JUMLA:</span><span>${fmt(sale.total)}</span></div>
+          <div class="flex justify-between pt-1"><span>Malipo:</span><span>${sale.paymentMethod}</span></div>
+        `;
+        const modal = document.getElementById('receipt-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function completeSale() {
+        if (state.cart.length === 0) return;
+        const customer = document.getElementById('checkout-customer').value.trim();
+        const payment = document.getElementById('checkout-payment').value;
+        const subtotal = state.cart.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
+        const rawDiscount = Number(document.getElementById('checkout-discount').value) || 0;
+        const discount = Math.min(Math.max(0, rawDiscount), subtotal);
+        const total = Math.max(0, subtotal - discount);
+        const totalCost = state.cart.reduce((sum, i) => sum + i.unitCost * i.qty, 0);
+        const profit = total - totalCost;
+
+        if (payment === 'Mkopo' && !customer) {
+          showToast('Tafadhali weka jina la mteja kwa mauzo ya mkopo.', 'error');
+          return;
+        }
+
+        // Deduct stock
+        for (const item of state.cart) {
+          const prod = state.products.find(p => p.id === item.productId);
+          if (!prod || prod.stock < item.qty * item.factor) {
+            showToast('Stoo haitoshi kwa ' + item.name, 'error');
+            return;
+          }
+        }
+        state.cart.forEach(item => {
+          const prod = state.products.find(p => p.id === item.productId);
+          prod.stock -= item.qty * item.factor;
+        });
+
+        const sale = {
+          id: 's_' + Date.now(),
+          receiptNo: 'RIS-' + String(1001 + state.sales.length),
+          dateStr: new Date().toLocaleString('sw-TZ', { dateStyle: 'short', timeStyle: 'short' }),
+          customer: customer,
+          paymentMethod: payment,
+          paid: payment !== 'Mkopo',
+          items: JSON.parse(JSON.stringify(state.cart)),
+          subtotal,
+          discount,
+          total,
+          profit
+        };
+
+        state.sales.push(sale);
+        state.cart = [];
+        document.getElementById('checkout-customer').value = '';
+        document.getElementById('checkout-discount').value = '0';
+        saveState();
+        renderAll();
+        openReceiptModal(sale);
+        showToast('Mauzo yamekamilika! Stoo imepunguzwa.', 'success');
+      }
+
+      function saveQuote() {
+        if (state.cart.length === 0) return;
+        const customer = document.getElementById('checkout-customer').value.trim() || 'Mteja (Nukuu)';
+        const subtotal = state.cart.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
+        const quote = {
+          id: 'q_' + Date.now(),
+          dateStr: new Date().toLocaleString('sw-TZ', { dateStyle: 'short', timeStyle: 'short' }),
+          customer,
+          items: JSON.parse(JSON.stringify(state.cart)),
+          total: subtotal
+        };
+        state.quotes.push(quote);
+        state.cart = [];
+        document.getElementById('checkout-customer').value = '';
+        saveState();
+        renderAll();
+        showToast('Nukuu (Quotation) imehifadhiwa.', 'success');
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + tabName).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tabName;
+          btn.className = isAct
+            ? 'tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap bg-amber-500 text-slate-950'
+            : 'tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800';
+        });
+      }
+
+      function renderAll() {
+        renderCategories();
+        renderProducts();
+        renderCart();
+        renderInventory();
+        renderCreditsAndQuotes();
+        renderReports();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('pos-search').addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        renderProducts();
+      });
+
+      document.getElementById('mode-retail').addEventListener('click', () => {
+        state.priceMode = 'retail';
+        document.getElementById('mode-retail').className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
+        document.getElementById('mode-wholesale').className = 'px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+        updateCartPricesForMode();
+        renderProducts();
+        renderCart();
+      });
+
+      document.getElementById('mode-wholesale').addEventListener('click', () => {
+        state.priceMode = 'wholesale';
+        document.getElementById('mode-wholesale').className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
+        document.getElementById('mode-retail').className = 'px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+        updateCartPricesForMode();
+        renderProducts();
+        renderCart();
+      });
+
+      document.getElementById('category-pills').addEventListener('click', e => {
+        const btn = e.target.closest('.cat-pill');
+        if (!btn) return;
+        state.selectedCategory = btn.dataset.cat;
+        renderCategories();
+        renderProducts();
+      });
+
+      document.getElementById('pos-product-grid').addEventListener('click', e => {
+        const btn = e.target.closest('.add-cart-btn');
+        if (!btn) return;
+        addToCart(btn.dataset.add, btn.dataset.unit, Number(btn.dataset.factor));
+      });
+
+      document.getElementById('cart-items-list').addEventListener('click', e => {
+        const inc = e.target.closest('[data-cart-inc]');
+        const dec = e.target.closest('[data-cart-dec]');
+        const del = e.target.closest('[data-cart-del]');
+        if (inc) {
+          const item = state.cart[Number(inc.dataset.cartInc)];
+          const prod = state.products.find(p => p.id === item.productId);
+          const usedBase = state.cart.filter(c => c.productId === prod.id).reduce((s, c) => s + c.qty * c.factor, 0);
+          if (usedBase + item.factor > prod.stock) {
+            showToast('Stoo haitoshi!', 'error');
+            return;
+          }
+          item.qty += 1;
+          renderCart();
+        } else if (dec) {
+          const idx = Number(dec.dataset.cartDec);
+          if (state.cart[idx].qty > 1) state.cart[idx].qty -= 1;
+          else state.cart.splice(idx, 1);
+          renderCart();
+        } else if (del) {
+          state.cart.splice(Number(del.dataset.cartDel), 1);
+          renderCart();
+        }
+      });
+
+      document.getElementById('checkout-discount').addEventListener('input', renderCart);
+      document.getElementById('clear-cart-btn').addEventListener('click', () => {
+        state.cart = [];
+        renderCart();
+      });
+      document.getElementById('complete-sale-btn').addEventListener('click', completeSale);
+      document.getElementById('save-quote-btn').addEventListener('click', saveQuote);
+
+      document.getElementById('close-receipt-btn').addEventListener('click', () => {
+        document.getElementById('receipt-modal').classList.add('hidden');
+        document.getElementById('receipt-modal').classList.remove('flex');
+      });
+      document.getElementById('print-receipt-btn').addEventListener('click', () => window.print());
+
+      document.getElementById('open-add-product-btn').addEventListener('click', () => {
+        const m = document.getElementById('add-product-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('close-add-product-btn').addEventListener('click', () => {
+        const m = document.getElementById('add-product-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('add-product-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const newProd = {
+          id: 'p_' + Date.now(),
+          name: document.getElementById('new-prod-name').value.trim(),
+          sku: document.getElementById('new-prod-sku').value.trim().toUpperCase(),
+          category: document.getElementById('new-prod-cat').value,
+          baseUnit: document.getElementById('new-prod-unit').value.trim(),
+          cost: Number(document.getElementById('new-prod-cost').value),
+          retail: Number(document.getElementById('new-prod-retail').value),
+          wholesale: Number(document.getElementById('new-prod-wholesale').value),
+          stock: Number(document.getElementById('new-prod-stock').value),
+          lowStock: Number(document.getElementById('new-prod-low').value),
+          altUnit: null
+        };
+        state.products.push(newProd);
+        saveState();
+        e.target.reset();
+        document.getElementById('add-product-modal').classList.add('hidden');
+        document.getElementById('add-product-modal').classList.remove('flex');
+        renderAll();
+        showToast('Bidhaa mpya imesajiliwa stoo!', 'success');
+      });
+
+      document.getElementById('inventory-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('[data-restock]');
+        if (!btn) return;
+        const prod = state.products.find(p => p.id === btn.dataset.restock);
+        if (!prod) return;
+        document.getElementById('restock-prod-id').value = prod.id;
+        document.getElementById('restock-prod-label').textContent = `${prod.name} (Stoo sasa: ${prod.stock} ${prod.baseUnit})`;
+        const m = document.getElementById('restock-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+
+      document.getElementById('close-restock-btn').addEventListener('click', () => {
+        const m = document.getElementById('restock-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('restock-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('restock-prod-id').value;
+        const qty = Number(document.getElementById('restock-qty').value) || 0;
+        const prod = state.products.find(p => p.id === id);
+        if (prod && qty > 0) {
+          prod.stock += qty;
+          saveState();
+          renderAll();
+          showToast(`Imeongezwa ${qty} ${prod.baseUnit} kwenye ${prod.name}.`, 'success');
+        }
+        document.getElementById('restock-modal').classList.add('hidden');
+        document.getElementById('restock-modal').classList.remove('flex');
+      });
+
+      document.getElementById('credits-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-pay-credit]');
+        if (!btn) return;
+        const sale = state.sales.find(s => s.id === btn.dataset.payCredit);
+        if (sale) {
+          sale.paid = true;
+          saveState();
+          renderAll();
+          showToast(`Deni la ${sale.customer} limelipwa!`, 'success');
+        }
+      });
+
+      document.getElementById('quotes-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-load-quote]');
+        if (!btn) return;
+        const idx = state.quotes.findIndex(q => q.id === btn.dataset.loadQuote);
+        if (idx === -1) return;
+        const quote = state.quotes[idx];
+        state.cart = JSON.parse(JSON.stringify(quote.items));
+        document.getElementById('checkout-customer').value = quote.customer;
+        state.quotes.splice(idx, 1);
+        saveState();
+        switchTab('pos');
+        renderAll();
+        showToast('Nukuu imepakiwa kwenye kikapu cha POS.', 'success');
+      });
+
+      document.getElementById('sales-history-body').addEventListener('click', e => {
+        const btn = e.target.closest('[data-view-receipt]');
+        if (!btn) return;
+        const sale = state.sales.find(s => s.id === btn.dataset.viewReceipt);
+        if (sale) openReceiptModal(sale);
+      });
+
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        state.sales = [];
+        state.quotes = [];
+        state.cart = [];
+        saveState();
+        renderAll();
+        showToast('Data za mfumo zimerejeshwa upya.', 'success');
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
