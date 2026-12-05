@@ -47,16 +47,16 @@
           <i data-lucide="shopping-cart" class="w-4 h-4"></i>
           <span>Mauzo (POS)</span>
         </button>
-        <button type="button" data-tab="inventory" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+        <button type="button" data-tab="inventory" data-admin-only="true" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
           <i data-lucide="package" class="w-4 h-4"></i>
           <span>Stoo</span>
           <span id="low-stock-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-500 text-white">0</span>
         </button>
-        <button type="button" data-tab="credits" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+        <button type="button" data-tab="credits" data-admin-only="true" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
           <i data-lucide="file-text" class="w-4 h-4"></i>
           <span>Madeni &amp; Nukuu</span>
         </button>
-        <button type="button" data-tab="reports" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+        <button type="button" data-tab="reports" data-admin-only="true" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
           <span>Ripoti</span>
         </button>
@@ -1078,5 +1078,267 @@
       renderAll();
     })();
   </script>
+   <!-- Modal ya PIN ya Admin -->
+<div id="adminPinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+  <div class="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+    <h3 class="text-lg font-bold text-slate-800">Uthibitisho wa Admin</h3>
+    <p class="mt-1 text-sm text-slate-600">Ingiza PIN ya siri ili kufungua sehemu hii.</p>
+
+    <input
+      id="adminPinInput"
+      type="password"
+      inputmode="numeric"
+      placeholder="Weka PIN"
+      class="mt-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-slate-700 focus:outline-none"
+    />
+    <p id="adminPinError" class="mt-2 hidden text-xs font-medium text-red-600">PIN si sahihi. Jaribu tena.</p>
+
+    <div class="mt-5 flex justify-end gap-2">
+      <button
+        type="button"
+        onclick="fungaPinModal()"
+        class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+      >
+        Ghairi
+      </button>
+      <button
+        type="button"
+        onclick="thibitishaPinAdmin()"
+        class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+      >
+        Fungua
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Kitufe kidogo cha kufungua au kufunga Admin -->
+<button
+  id="toggleAdminBtn"
+  type="button"
+  onclick="kushughulikiaKitufeAdmin()"
+  class="fixed bottom-4 right-4 z-40 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-lg hover:bg-slate-800"
+>
+  Admin PIN
+</button>
+
+<script>
+  (function () {
+    const ADMIN_PIN_SAHIHI = "1806"; // Badilisha PIN hii kuwa yako ya siri
+    let hatuaInayosubiri = null;
+
+    function adminImefunguliwa() {
+      return sessionStorage.getItem("pos_admin_unlocked") === "1";
+    }
+
+    function sasishaMuonekanoAdmin() {
+      const imefunguliwa = adminImefunguliwa();
+      document.querySelectorAll("[data-admin-only='true']").forEach((el) => {
+        el.classList.toggle("hidden", !imefunguliwa);
+      });
+
+      const btn = document.getElementById("toggleAdminBtn");
+      if (btn) {
+        btn.textContent = imefunguliwa ? "Funga Admin" : "Admin PIN";
+        btn.classList.toggle("bg-red-600", imefunguliwa);
+        btn.classList.toggle("hover:bg-red-700", imefunguliwa);
+        btn.classList.toggle("bg-slate-900", !imefunguliwa);
+        btn.classList.toggle("hover:bg-slate-800", !imefunguliwa);
+      }
+    }
+
+    window.ombaPinAdmin = function (callbackBaadaYaKufungua) {
+      hatuaInayosubiri = callbackBaadaYaKufungua || null;
+      const modal = document.getElementById("adminPinModal");
+      const input = document.getElementById("adminPinInput");
+      const error = document.getElementById("adminPinError");
+
+      error.classList.add("hidden");
+      input.value = "";
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => input.focus(), 50);
+    };
+
+    window.fungaPinModal = function () {
+      const modal = document.getElementById("adminPinModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      hatuaInayosubiri = null;
+    };
+
+    window.thibitishaPinAdmin = function () {
+      const input = document.getElementById("adminPinInput");
+      const error = document.getElementById("adminPinError");
+
+      if (input.value === ADMIN_PIN_SAHIHI) {
+        sessionStorage.setItem("pos_admin_unlocked", "1");
+        sasishaMuonekanoAdmin();
+        const hatua = hatuaInayosubiri;
+        window.fungaPinModal();
+        if (typeof hatua === "function") {
+          hatua();
+        }
+      } else {
+        error.classList.remove("hidden");
+        input.select();
+      }
+    };
+
+    window.fungaHaliYaAdmin = function () {
+      sessionStorage.removeItem("pos_admin_unlocked");
+      sasishaMuonekanoAdmin();
+    };
+
+    window.kushughulikiaKitufeAdmin = function () {
+      if (adminImefunguliwa()) {
+        window.fungaHaliYaAdmin();
+      } else {
+        window.ombaPinAdmin();
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      sasishaMuonekanoAdmin();
+
+      document.querySelectorAll(".tab-btn[data-admin-only='true']").forEach((btn) => {
+        btn.addEventListener(
+          "click",
+          (e) => {
+            if (!adminImefunguliwa()) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              window.ombaPinAdmin(() => btn.click());
+            }
+          },
+          true
+        );
+      });
+
+      document.getElementById("adminPinInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          window.thibitishaPinAdmin();
+        }
+      });
+    });
+  })();
+</script>
+  <script>
+  (function () {
+    const ADMIN_PIN_SAHIHI = "2026"; // Badilisha PIN hii kuwa namba unayotaka
+    let hatuaInayosubiri = null;
+
+    function adminImefunguliwa() {
+      return sessionStorage.getItem("pos_admin_unlocked") === "1";
+    }
+
+    function sasishaMuonekanoAdmin() {
+      const imefunguliwa = adminImefunguliwa();
+      document.querySelectorAll("[data-admin-only='true']").forEach((el) => {
+        el.classList.toggle("hidden", !imefunguliwa);
+      });
+
+      const btn = document.getElementById("toggleAdminBtn");
+      if (btn) {
+        btn.textContent = imefunguliwa ? "Funga Admin" : "Admin PIN";
+        btn.classList.toggle("bg-red-600", imefunguliwa);
+        btn.classList.toggle("hover:bg-red-700", imefunguliwa);
+        btn.classList.toggle("bg-slate-900", !imefunguliwa);
+        btn.classList.toggle("hover:bg-slate-800", !imefunguliwa);
+      }
+    }
+
+    window.ombaPinAdmin = function (callbackBaadaYaKufungua) {
+      hatuaInayosubiri = callbackBaadaYaKufungua || null;
+      const modal = document.getElementById("adminPinModal");
+      const input = document.getElementById("adminPinInput");
+      const error = document.getElementById("adminPinError");
+
+      if (!modal || !input) {
+        const pin = prompt("Ingiza PIN ya Admin:");
+        if (pin === ADMIN_PIN_SAHIHI) {
+          sessionStorage.setItem("pos_admin_unlocked", "1");
+          sasishaMuonekanoAdmin();
+          if (typeof callbackBaadaYaKufungua === "function") callbackBaadaYaKufungua();
+        } else if (pin !== null) {
+          alert("PIN si sahihi.");
+        }
+        return;
+      }
+
+      if (error) error.classList.add("hidden");
+      input.value = "";
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => input.focus(), 50);
+    };
+
+    window.fungaPinModal = function () {
+      const modal = document.getElementById("adminPinModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+      hatuaInayosubiri = null;
+    };
+
+    window.thibitishaPinAdmin = function () {
+      const input = document.getElementById("adminPinInput");
+      const error = document.getElementById("adminPinError");
+
+      if (input && input.value === ADMIN_PIN_SAHIHI) {
+        sessionStorage.setItem("pos_admin_unlocked", "1");
+        sasishaMuonekanoAdmin();
+        const hatua = hatuaInayosubiri;
+        window.fungaPinModal();
+        if (typeof hatua === "function") {
+          hatua();
+        }
+      } else if (error) {
+        error.classList.remove("hidden");
+        input?.select();
+      }
+    };
+
+    window.fungaHaliYaAdmin = function () {
+      sessionStorage.removeItem("pos_admin_unlocked");
+      sasishaMuonekanoAdmin();
+    };
+
+    window.kushughulikiaKitufeAdmin = function () {
+      if (adminImefunguliwa()) {
+        window.fungaHaliYaAdmin();
+      } else {
+        window.ombaPinAdmin();
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      sasishaMuonekanoAdmin();
+
+      document.querySelectorAll(".tab-btn[data-admin-only='true']").forEach((btn) => {
+        btn.addEventListener(
+          "click",
+          (e) => {
+            if (!adminImefunguliwa()) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              window.ombaPinAdmin(() => btn.click());
+            }
+          },
+          true
+        );
+      });
+
+      document.getElementById("adminPinInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          window.thibitishaPinAdmin();
+        }
+      });
+    });
+  })();
+</script>
 </body>
 </html>
