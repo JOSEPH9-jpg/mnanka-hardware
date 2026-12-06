@@ -1340,5 +1340,79 @@
     });
   })();
 </script>
+  <script>
+  // Badilisha hizi PIN ziwe za siri zako
+  const PINS = {
+    admin: "1806",    // PIN ya Mmiliki
+    cashier: "2221"   // PIN ya Muuzaji
+  };
+
+  function handleLogin(event) {
+    event.preventDefault();
+    const role = document.getElementById("user-role").value;
+    const enteredPin = document.getElementById("login-pin").value;
+    const errorMsg = document.getElementById("login-error");
+
+    if (enteredPin === PINS[role]) {
+      // Ficha skrini ya login
+      document.getElementById("login-screen").classList.add("hidden");
+      errorMsg.classList.add("hidden");
+      document.getElementById("login-pin").value = "";
+
+      // Dhibiti vitu anavyoona Cashier vs Admin
+      applyRolePermissions(role);
+    } else {
+      errorMsg.classList.remove("hidden");
+    }
+  }
+
+  function applyRolePermissions(role) {
+    // Mfano: Kama una sehemu zenye class="admin-only", zitafichwa kwa Cashier
+    const adminElements = document.querySelectorAll(".admin-only");
+    adminElements.forEach(el => {
+      if (role === "cashier") {
+        el.classList.add("hidden");
+      } else {
+        el.classList.remove("hidden");
+      }
+    });
+  }
+
+  // Kitufe cha kutoka (Log Out) ukihitaji kukiweka popote kwenye mfumo
+  function logout() {
+    document.getElementById("login-screen").classList.remove("hidden");
+  }
+</script>
 </body>
+  <!-- SKRINI YA LOG IN -->
+<div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6">
+    <div class="text-center mb-6">
+      <h2 class="text-2xl font-bold text-slate-800">Mnanka Hardware POS</h2>
+      <p class="text-sm text-slate-500 mt-1">Ingia kuendelea na mauzo</p>
+    </div>
+
+    <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Aina ya Mtumiaji</label>
+        <select id="user-role" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <option value="cashier">Cashier (Muuzaji)</option>
+          <option value="admin">Admin (Mmiliki)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Nenosiri / PIN</label>
+        <input type="password" id="login-pin" required placeholder="Weka PIN yako" 
+               class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+      </div>
+
+      <p id="login-error" class="text-red-600 text-xs hidden">PIN uliyoweka si sahihi. Jaribu tena.</p>
+
+      <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition">
+        Ingia (Log In)
+      </button>
+    </form>
+  </div>
+</div>
 </html>
