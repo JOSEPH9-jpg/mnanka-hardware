@@ -45,7 +45,9 @@
       <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto" aria-label="Menyu kuu">
         <button type="button" data-tab="pos" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap bg-amber-500 text-slate-950">
           <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-          <span>Mauzo (POS)</span>
+          <span>Mauzo (POS)</span><button type="button" data-tab="expenses" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
+  <i data-lucide="wallet" class="w-4 h-4"></i>
+  <span>Matumizi</span>
         </button>
         <button type="button" data-tab="inventory" data-admin-only="true" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
           <i data-lucide="package" class="w-4 h-4"></i>
@@ -205,7 +207,51 @@
         </table>
       </div>
     </section>
+<!-- TAB: EXPENSES (MATUMIZI) -->
+<section id="tab-expenses" class="tab-panel hidden space-y-5">
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 mb-4">
+      <div>
+        <h2 class="font-bold text-slate-900 text-base sm:text-lg">Matumizi ya Duka</h2>
+        <p class="text-xs text-slate-500">Rekodi matumizi ya kila siku (usafiri, bili, posho, n.k.)</p>
+      </div>
+      <div class="text-right">
+        <span class="text-xs text-slate-500 block">Jumla ya Matumizi</span>
+        <span id="total-expenses-amount" class="text-base sm:text-lg font-bold text-red-600">TZS 0</span>
+      </div>
+    </div>
 
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+      <input type="text" id="expense-desc" placeholder="Maelezo (mf. Usafiri, LUKU)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm sm:col-span-2">
+      <input type="number" id="expense-amount" placeholder="Kiasi (TZS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      <select id="expense-category" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <option value="Usafiri">Usafiri & Upakuaji</option>
+        <option value="Bili">Bili (Umeme/Maji/Kodi)</option>
+        <option value="Chakula">Chakula & Posho</option>
+        <option value="Mengineyo">Mengineyo</option>
+      </select>
+    </div>
+
+    <button type="button" onclick="addExpense()" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg">
+      + Hifadhi Matumizi
+    </button>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+    <table class="w-full text-left border-collapse text-sm">
+      <thead>
+        <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <th class="py-2.5 px-3">Tarehe</th>
+          <th class="py-2.5 px-3">Maelezo</th>
+          <th class="py-2.5 px-3">Kundi</th>
+          <th class="py-2.5 px-3">Kiasi (TZS)</th>
+          <th class="py-2.5 px-3">Hatua</th>
+        </tr>
+      </thead>
+      <tbody id="expenses-list" class="divide-y divide-slate-100"></tbody>
+    </table>
+  </div>
+</section>
     <!-- TAB 3: CREDITS & QUOTATIONS -->
     <section id="tab-credits" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- Mikopo -->
@@ -1382,6 +1428,83 @@
   function logout() {
     document.getElementById("login-screen").classList.remove("hidden");
   }
+</script>
+  <script>
+  let expensesData = JSON.parse(localStorage.getItem('hardware_expenses')) || [];
+
+  function renderExpenses() {
+    const tbody = document.getElementById('expenses-list');
+    const totalEl = document.getElementById('total-expenses-amount');
+    if (!tbody || !totalEl) return;
+
+    tbody.innerHTML = '';
+    let total = 0;
+
+    expensesData.forEach((item, idx) => {
+      total += Number(item.amount) || 0;
+      tbody.innerHTML += `
+        <tr>
+          <td class="py-2 px-3 text-slate-600">${item.date}</td>
+          <td class="py-2 px-3 font-medium text-slate-900">${item.desc}</td>
+          <td class="py-2 px-3 text-slate-600">${item.category}</td>
+          <td class="py-2 px-3 font-semibold text-slate-900">${Number(item.amount).toLocaleString()}</td>
+          <td class="py-2 px-3">
+            <button type="button" onclick="deleteExpense(${idx})" class="text-red-600 hover:underline text-xs">Futa</button>
+          </td>
+        </tr>
+      `;
+    });
+
+    totalEl.textContent = 'TZS ' + total.toLocaleString();
+  }
+
+  function addExpense() {
+    const descInput = document.getElementById('expense-desc');
+    const amountInput = document.getElementById('expense-amount');
+    const categoryInput = document.getElementById('expense-category');
+
+    const desc = descInput.value.trim();
+    const amount = parseFloat(amountInput.value);
+    const category = categoryInput.value;
+
+    if (!desc || isNaN(amount) || amount <= 0) {
+      alert('Tafadhali weka maelezo na kiasi sahihi.');
+      return;
+    }
+
+    expensesData.unshift({
+      id: Date.now(),
+      date: new Date().toLocaleDateString('sw-TZ'),
+      desc,
+      category,
+      amount
+    });
+
+    localStorage.setItem('hardware_expenses', JSON.stringify(expensesData));
+    descInput.value = '';
+    amountInput.value = '';
+    renderExpenses();
+  }
+
+  function deleteExpense(idx) {
+    if (!confirm('Una uhakika unataka kufuta matumizi haya?')) return;
+    expensesData.splice(idx, 1);
+    localStorage.setItem('hardware_expenses', JSON.stringify(expensesData));
+    renderExpenses();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    renderExpenses();
+    document.querySelectorAll('.tab-btn[data-tab="expenses"]').forEach((btn) => {
+      btn.addEventListener('click', function () {
+        setTimeout(() => {
+          document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.add('hidden'));
+          const target = document.getElementById('tab-expenses');
+          if (target) target.classList.remove('hidden');
+        }, 0);
+      });
+    });
+  });
 </script>
 </body>
   <!-- SKRINI YA LOG IN -->
