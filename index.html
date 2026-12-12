@@ -300,6 +300,12 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <div class="p-4 border-b border-slate-200 flex items-center justify-between">
           <h2 class="font-bold text-slate-900">Historia ya Mauzo</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+  <button type="button" onclick="setReportFilter('all')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Zote</button>
+  <button type="button" onclick="setReportFilter('today')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Leo</button>
+  <button type="button" onclick="setReportFilter('yesterday')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Jana</button>
+  <input type="date" id="custom-report-date" onchange="setReportFilter('custom')" class="px-2.5 py-1 text-xs border border-slate-300 rounded-lg text-slate-800" />
+</div>
           <button type="button" id="reset-demo-btn" class="text-xs font-medium text-slate-500 hover:text-red-600">
             Rejesha Data za Mwanzo
           </button>
@@ -779,25 +785,101 @@
           `).join('');
         }
       }
+let currentReportFilter = 'all';
 
+function setReportFilter(mode) {
+  currentReportFilter = mode;
+  renderReports();
+}
+
+function getSaleDayStr(s) {
+  if (s && s.dateStr) {
+    const m = String(s.dateStr).match(/(\d{4}-\d{2}-\d{2})/);
+    if (m) return m[1];
+  }
+  const raw = (s && (s.date || s.createdAt || s.timestamp)) || '';
+  const d = new Date(raw);
+  if (!isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, '0');
+    const da = String(d.getDate()).padStart(2, '0');
+    return `${y}-${mo}-${da}`;
+  }
+  return '';
+}
+
+function getFilteredSales() {
+  const allSales = (typeof state !== 'undefined' && Array.isArray(state.sales)) ? state.sales : [];
+  if (currentReportFilter === 'all') return allSales;
+const now = new Date();
+  const fmtLocal = (dt) => {
+    const y = dt.getFullYear();
+    const mo = String(dt.getMonth() + 1).padStart(2, '0');
+    const da = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${mo}-${da}`;
+  };
+
+  const todayStr = fmtLocal(now);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const yesterdayStr = fmtLocal(yesterday);
+
+  return allSales.filter((s) => {
+    const dayStr = getSaleDayStr(s);
+    if (!dayStr) return false;
+    if (currentReportFilter === 'today') return dayStr === todayStr;
+    if (currentReportFilter === 'yesterday') return dayStr === yesterdayStr;
+    if (currentReportFilter === 'custom') {
+      const picked = document.getElementById('custom-report-date')?.value;
+      return picked ? dayStr === picked : true;
+    }
+    return true;
+  });
+}
+  const now = new Date();
+  const fmtLocal = (dt) => {
+    const y = dt.getFullYear();
+    const mo = String(dt.getMonth() + 1).padStart(2, '0');
+    const da = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${mo}-${da}`;
+  };
+
+  const todayStr = fmtLocal(now);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const yesterdayStr = fmtLocal(yesterday);
+
+  return allSales.filter((s) => {
+    const dayStr = getSaleDayStr(s);
+    if (!dayStr) return false;
+    if (currentReportFilter === 'today') return dayStr === todayStr;
+    if (currentReportFilter === 'yesterday') return dayStr === yesterdayStr;
+    if (currentReportFilter === 'custom') {
+      const picked = document.getElementById('custom-report-date')?.value;
+      return picked ? dayStr === picked : true;
+    }
+    return true;
+  });
+}
       function renderReports() {
-        const totalSales = state.sales.reduce((sum, s) => sum + s.total, 0);
-        const totalProfit = state.sales.reduce((sum, s) => sum + s.profit, 0);
-        const cashCollected = state.sales
+      const filteredSales = getFilteredSales();
+        const totalSales = filteredSales.reduce((sum, s) => sum + s.total, 0);
+        const totalProfit = filteredSales.reduce((sum, s) => sum + s.profit, 0);
+        const cashCollected = filteredSales
           .filter(s => s.paymentMethod !== 'Mkopo' || s.paid)
           .reduce((sum, s) => sum + s.total, 0);
 
         document.getElementById('rep-total-sales').textContent = fmt(totalSales);
         document.getElementById('rep-total-profit').textContent = fmt(totalProfit);
         document.getElementById('rep-cash-collected').textContent = fmt(cashCollected);
-        document.getElementById('rep-receipt-count').textContent = String(state.sales.length);
+        document.getElementById('rep-receipt-count').textContent = String(filteredSales.length);
 
         const tbody = document.getElementById('sales-history-body');
-        if (state.sales.length === 0) {
+        if (filteredSales.length === 0) {
           tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Bado hakuna mauzo yaliyofanyika.</td></tr>';
           return;
         }
-        tbody.innerHTML = state.sales.slice().reverse().map(s => `
+        tbody.innerHTML = filteredSales.slice().reverse().map(s => `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-4 font-mono font-semibold text-slate-900">${s.receiptNo}</td>
             <td class="py-3 px-4 text-xs text-slate-500">${s.dateStr}</td>
