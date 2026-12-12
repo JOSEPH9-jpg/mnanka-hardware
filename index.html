@@ -795,7 +795,7 @@ function setReportFilter(mode) {
 function getSaleDayStr(s) {
   if (s && s.dateStr) {
     const m = String(s.dateStr).match(/(\d{4}-\d{2}-\d{2})/);
-    if (m) return m[1];
+    if (m) return m[0];
   }
   const raw = (s && (s.date || s.createdAt || s.timestamp)) || '';
   const d = new Date(raw);
