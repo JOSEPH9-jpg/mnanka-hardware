@@ -807,7 +807,7 @@ function getSaleDayStr(s) {
   }
   return '';
 }
-
+      
 function getFilteredSales()
   const allSales = (typeof state !== 'undefined' && Array.isArray(state.sales)) ? state.sales : [];
   if (currentReportFilter === 'all') return allSales;
