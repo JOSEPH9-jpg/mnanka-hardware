@@ -857,9 +857,7 @@ function getFilteredSales() {
     if (currentReportFilter === 'custom') {
       const picked = document.getElementById('custom-report-date')?.value;
       return picked ? dayStr === picked : true;
-    }
-    return true;
-  });
+    });
     }
       function renderReports() 
       const filteredSales = getFilteredSales();
