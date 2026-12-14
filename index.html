@@ -837,7 +837,6 @@ function getFilteredSales() {
   });
     
       function renderReports() {
-      const filteredSales = getFilteredSales();
         const totalSales = filteredSales.reduce((sum, s) => sum + s.total, 0);
         const totalProfit = filteredSales.reduce((sum, s) => sum + s.profit, 0);
         const cashCollected = filteredSales
