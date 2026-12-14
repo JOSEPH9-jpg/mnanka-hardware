@@ -809,7 +809,7 @@ function getSaleDayStr(s) {
 }
       
 function getFilteredSales()
-  const allsales= (typeof state !== 'undefined' && Array.isArray(state.sales)) ? state.sales : [];
+  const allSales= (typeof state !== 'undefined' && Array.isArray(state.sales)) ? state.sales : [];
   if (currentReportFilter === 'all') return allSales;
 const now = new Date();
   const fmtLocal = (dt) => {
