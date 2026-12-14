@@ -835,29 +835,6 @@ function getFilteredSales() {
     }
     return true;
   });
-
-  const now = new Date();
-  const fmtLocal = (dt) => {
-    const y = dt.getFullYear();
-    const mo = String(dt.getMonth() + 1).padStart(2, '0');
-    const da = String(dt.getDate()).padStart(2, '0');
-    return `${y}-${mo}-${da}`;
-  };
-
-  const todayStr = fmtLocal(now);
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const yesterdayStr = fmtLocal(yesterday);
-
-  return allSales.filter((s) => {
-    const dayStr = getSaleDayStr(s);
-    if (!dayStr) return false;
-    if (currentReportFilter === 'today') return dayStr === todayStr;
-    if (currentReportFilter === 'yesterday') return dayStr === yesterdayStr;
-    if (currentReportFilter === 'custom') {
-      const picked = document.getElementById('custom-report-date')?.value;
-      return picked ? dayStr === picked : true;
-  
     }
       function renderReports() 
       const filteredSales = getFilteredSales();
