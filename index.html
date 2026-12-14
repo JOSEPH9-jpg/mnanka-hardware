@@ -835,8 +835,8 @@ function getFilteredSales() {
     }
     return true;
   });
-    }
-      function renderReports() 
+    
+      function renderReports() {
       const filteredSales = getFilteredSales();
         const totalSales = filteredSales.reduce((sum, s) => sum + s.total, 0);
         const totalProfit = filteredSales.reduce((sum, s) => sum + s.profit, 0);
