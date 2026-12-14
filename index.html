@@ -808,10 +808,10 @@ function getSaleDayStr(s) {
   return '';
 }
       
-function getFilteredSales(){
+function getFilteredSales() {
   const allSales= (typeof state !== 'undefined' && Array.isArray(state.sales)) ? state.sales : [];
   if (currentReportFilter === 'all') return allSales;
-const now = new Date();
+  const now = new Date();
   const fmtLocal = (dt) => {
     const y = dt.getFullYear();
     const mo = String(dt.getMonth() + 1).padStart(2, '0');
