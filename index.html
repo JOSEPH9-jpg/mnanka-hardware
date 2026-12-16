@@ -1191,13 +1191,6 @@ function getFilteredSales() {
         Ghairi
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
-
-    function sasishaMuonekanoAdmin() {
-      const imefunguliwa = adminImefunguliwa();
-      document.querySelectorAll("[data-admin-only='true']").forEach((el) => {
-        el.classList.toggle("hidden", !imefunguliwa);
-      });
-
       const btn = document.getElementById("toggleAdminBtn");
       if (btn) {
         btn.textContent = imefunguliwa ? "Funga Admin" : "Admin PIN";
