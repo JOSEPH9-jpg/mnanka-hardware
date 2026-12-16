@@ -1192,16 +1192,6 @@ function getFilteredSales() {
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
 
-        return;
-      }
-
-      if (error) error.classList.add("hidden");
-      input.value = "";
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      setTimeout(() => input.focus(), 50);
-    };
-
     window.fungaPinModal = function () {
       const modal = document.getElementById("adminPinModal");
       if (modal) {
