@@ -1191,13 +1191,6 @@ function getFilteredSales() {
         Ghairi
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
-
-  function handleLogin(event) {
-    event.preventDefault();
-    const role = document.getElementById("user-role").value;
-    const enteredPin = document.getElementById("login-pin").value;
-    const errorMsg = document.getElementById("login-error");
-
     if (enteredPin === PINS[role]) {
       // Ficha skrini ya login
       document.getElementById("login-screen").classList.add("hidden");
