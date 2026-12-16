@@ -1192,10 +1192,6 @@ function getFilteredSales() {
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
 
-    window.thibitishaPinAdmin = function () {
-      const input = document.getElementById("adminPinInput");
-      const error = document.getElementById("adminPinError");
-
       if (input.value === ADMIN_PIN_SAHIHI) {
         sessionStorage.setItem("pos_admin_unlocked", "1");
         sasishaMuonekanoAdmin();
