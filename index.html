@@ -1191,18 +1191,6 @@ function getFilteredSales() {
         Ghairi
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
-    window.ombaPinAdmin = function (callbackBaadaYaKufungua) {
-      hatuaInayosubiri = callbackBaadaYaKufungua || null;
-      const modal = document.getElementById("adminPinModal");
-      const input = document.getElementById("adminPinInput");
-      const error = document.getElementById("adminPinError");
-
-      error.classList.add("hidden");
-      input.value = "";
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      setTimeout(() => input.focus(), 50);
-    };
 
     window.fungaPinModal = function () {
       const modal = document.getElementById("adminPinModal");
