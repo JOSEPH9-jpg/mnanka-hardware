@@ -1191,16 +1191,6 @@ function getFilteredSales() {
         Ghairi
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
-      const btn = document.getElementById("toggleAdminBtn");
-      if (btn) {
-        btn.textContent = imefunguliwa ? "Funga Admin" : "Admin PIN";
-        btn.classList.toggle("bg-red-600", imefunguliwa);
-        btn.classList.toggle("hover:bg-red-700", imefunguliwa);
-        btn.classList.toggle("bg-slate-900", !imefunguliwa);
-        btn.classList.toggle("hover:bg-slate-800", !imefunguliwa);
-      }
-    }
-
     window.ombaPinAdmin = function (callbackBaadaYaKufungua) {
       hatuaInayosubiri = callbackBaadaYaKufungua || null;
       const modal = document.getElementById("adminPinModal");
