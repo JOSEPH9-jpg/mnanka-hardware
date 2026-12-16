@@ -1192,60 +1192,6 @@ function getFilteredSales() {
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
 
-      if (input.value === ADMIN_PIN_SAHIHI) {
-        sessionStorage.setItem("pos_admin_unlocked", "1");
-        sasishaMuonekanoAdmin();
-        const hatua = hatuaInayosubiri;
-        window.fungaPinModal();
-        if (typeof hatua === "function") {
-          hatua();
-        }
-      } else {
-        error.classList.remove("hidden");
-        input.select();
-      }
-    };
-
-    window.fungaHaliYaAdmin = function () {
-      sessionStorage.removeItem("pos_admin_unlocked");
-      sasishaMuonekanoAdmin();
-    };
-
-    window.kushughulikiaKitufeAdmin = function () {
-      if (adminImefunguliwa()) {
-        window.fungaHaliYaAdmin();
-      } else {
-        window.ombaPinAdmin();
-      }
-    };
-
-    document.addEventListener("DOMContentLoaded", () => {
-      sasishaMuonekanoAdmin();
-
-      document.querySelectorAll(".tab-btn[data-admin-only='true']").forEach((btn) => {
-        btn.addEventListener(
-          "click",
-          (e) => {
-            if (!adminImefunguliwa()) {
-              e.preventDefault();
-              e.stopImmediatePropagation();
-              window.ombaPinAdmin(() => btn.click());
-            }
-          },
-          true
-        );
-      });
-
-      document.getElementById("adminPinInput")?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          window.thibitishaPinAdmin();
-        }
-      });
-    });
-  })();
-</script>
-  <script>
   (function () {
     const ADMIN_PIN_SAHIHI = "1806"; // Badilisha PIN hii kuwa namba unayotaka
     let hatuaInayosubiri = null;
