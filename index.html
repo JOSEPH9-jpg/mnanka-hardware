@@ -1192,31 +1192,6 @@ function getFilteredSales() {
 
 <!-- Kitufe kidogo cha kufungua au kufunga Admin -->
 
-      const btn = document.getElementById("toggleAdminBtn");
-      if (btn) {
-        btn.textContent = imefunguliwa ? "Funga Admin" : "Admin PIN";
-        btn.classList.toggle("bg-red-600", imefunguliwa);
-        btn.classList.toggle("hover:bg-red-700", imefunguliwa);
-        btn.classList.toggle("bg-slate-900", !imefunguliwa);
-        btn.classList.toggle("hover:bg-slate-800", !imefunguliwa);
-      }
-    }
-
-    window.ombaPinAdmin = function (callbackBaadaYaKufungua) {
-      hatuaInayosubiri = callbackBaadaYaKufungua || null;
-      const modal = document.getElementById("adminPinModal");
-      const input = document.getElementById("adminPinInput");
-      const error = document.getElementById("adminPinError");
-
-      if (!modal || !input) {
-        const pin = prompt("Ingiza PIN ya Admin:");
-        if (pin === ADMIN_PIN_SAHIHI) {
-          sessionStorage.setItem("pos_admin_unlocked", "1");
-          sasishaMuonekanoAdmin();
-          if (typeof callbackBaadaYaKufungua === "function") callbackBaadaYaKufungua();
-        } else if (pin !== null) {
-          alert("PIN si sahihi.");
-        }
         return;
       }
 
