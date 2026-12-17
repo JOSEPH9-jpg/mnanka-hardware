@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hardware POS — Mfumo wa Mauzo na Stoo</title>
+  <title>Mnanka Hardware POS — Mfumo wa Mauzo na Stoo</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -29,6 +29,47 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
+  <!-- LOGIN / PIN SCREEN -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center mx-auto font-bold">
+          <i data-lucide="hammer" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-xl font-extrabold text-slate-900 pt-1">Mnanka Hardware POS</h2>
+        <p class="text-xs text-slate-500">Ingia kuendelea na mauzo na usimamizi</p>
+      </div>
+
+      <form id="login-form" class="space-y-3 text-sm">
+        <div>
+          <label for="user-role" class="block text-xs font-semibold text-slate-700 mb-1">Aina ya Mtumiaji</label>
+          <select id="user-role" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="cashier">Cashier (Muuzaji)</option>
+            <option value="admin">Admin (Mmiliki)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="login-pin" class="block text-xs font-semibold text-slate-700 mb-1">Nenosiri / PIN</label>
+          <input
+            id="login-pin"
+            type="password"
+            inputmode="numeric"
+            placeholder="Weka PIN yako"
+            required
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+        </div>
+
+        <p id="login-error" class="text-xs font-semibold text-red-600 hidden">PIN uliyoweka si sahihi. Jaribu tena.</p>
+
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm">
+          Ingia (Log In)
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Top Navigation -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -37,17 +78,19 @@
           <i data-lucide="hammer" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight">Hardware POS</h1>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Mauzo, Vipimo &amp; Stoo</p>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Mnanka Hardware POS</h1>
+          <p id="active-user-badge" class="text-[11px] text-amber-400 hidden sm:block">Mauzo, Vipimo &amp; Stoo</p>
         </div>
       </div>
 
       <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto" aria-label="Menyu kuu">
         <button type="button" data-tab="pos" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap bg-amber-500 text-slate-950">
           <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-          <span>Mauzo (POS)</span><button type="button" data-tab="expenses" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
-  <i data-lucide="wallet" class="w-4 h-4"></i>
-  <span>Matumizi</span>
+          <span>Mauzo (POS)</span>
+        </button>
+        <button type="button" data-tab="expenses" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          <span>Matumizi</span>
         </button>
         <button type="button" data-tab="inventory" data-admin-only="true" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
           <i data-lucide="package" class="w-4 h-4"></i>
@@ -61,6 +104,9 @@
         <button type="button" data-tab="reports" data-admin-only="true" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
           <span>Ripoti</span>
+        </button>
+        <button type="button" id="logout-btn" class="px-2.5 py-2 rounded-lg text-xs font-semibold text-red-300 hover:bg-slate-800 whitespace-nowrap" title="Toka / Funga">
+          Toka
         </button>
       </nav>
     </div>
@@ -76,7 +122,6 @@
     <section id="tab-pos" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
       <!-- Left: Product Catalog -->
       <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
-        <!-- Search & Mode Controls -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -100,10 +145,7 @@
           </div>
         </div>
 
-        <!-- Category Pills -->
         <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
-
-        <!-- Product Grid -->
         <div id="pos-product-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
       </div>
 
@@ -120,12 +162,10 @@
             </button>
           </div>
 
-          <!-- Cart Items -->
           <div id="cart-items-list" class="p-4 max-h-72 overflow-y-auto divide-y divide-slate-100">
             <p class="text-sm text-slate-400 text-center py-6">Hakuna bidhaa kwenye kikapu. Chagua bidhaa kushoto.</p>
           </div>
 
-          <!-- Totals & Checkout Form -->
           <div class="p-4 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-3">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
@@ -207,54 +247,55 @@
         </table>
       </div>
     </section>
-<!-- TAB: EXPENSES (MATUMIZI) -->
-<section id="tab-expenses" class="tab-panel hidden space-y-5">
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 mb-4">
-      <div>
-        <h2 class="font-bold text-slate-900 text-base sm:text-lg">Matumizi ya Duka</h2>
-        <p class="text-xs text-slate-500">Rekodi matumizi ya kila siku (usafiri, bili, posho, n.k.)</p>
+
+    <!-- TAB: EXPENSES (MATUMIZI) -->
+    <section id="tab-expenses" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base sm:text-lg">Matumizi ya Duka</h2>
+            <p class="text-xs text-slate-500">Rekodi matumizi ya kila siku (usafiri, bili, posho, n.k.)</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-500 block">Jumla ya Matumizi</span>
+            <span id="total-expenses-amount" class="text-base sm:text-lg font-bold text-red-600">TZS 0</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+          <input type="text" id="expense-desc" placeholder="Maelezo (mf. Usafiri, LUKU)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm sm:col-span-2">
+          <input type="number" id="expense-amount" placeholder="Kiasi (TZS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <select id="expense-category" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="Usafiri">Usafiri &amp; Upakuaji</option>
+            <option value="Bili">Bili (Umeme/Maji/Kodi)</option>
+            <option value="Chakula">Chakula &amp; Posho</option>
+            <option value="Mengineyo">Mengineyo</option>
+          </select>
+        </div>
+
+        <button type="button" onclick="addExpense()" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg">
+          + Hifadhi Matumizi
+        </button>
       </div>
-      <div class="text-right">
-        <span class="text-xs text-slate-500 block">Jumla ya Matumizi</span>
-        <span id="total-expenses-amount" class="text-base sm:text-lg font-bold text-red-600">TZS 0</span>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+              <th class="py-2.5 px-3">Tarehe</th>
+              <th class="py-2.5 px-3">Maelezo</th>
+              <th class="py-2.5 px-3">Kundi</th>
+              <th class="py-2.5 px-3">Kiasi (TZS)</th>
+              <th class="py-2.5 px-3">Hatua</th>
+            </tr>
+          </thead>
+          <tbody id="expenses-list" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
-    </div>
+    </section>
 
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
-      <input type="text" id="expense-desc" placeholder="Maelezo (mf. Usafiri, LUKU)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm sm:col-span-2">
-      <input type="number" id="expense-amount" placeholder="Kiasi (TZS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
-      <select id="expense-category" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
-        <option value="Usafiri">Usafiri & Upakuaji</option>
-        <option value="Bili">Bili (Umeme/Maji/Kodi)</option>
-        <option value="Chakula">Chakula & Posho</option>
-        <option value="Mengineyo">Mengineyo</option>
-      </select>
-    </div>
-
-    <button type="button" onclick="addExpense()" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg">
-      + Hifadhi Matumizi
-    </button>
-  </div>
-
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-    <table class="w-full text-left border-collapse text-sm">
-      <thead>
-        <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
-          <th class="py-2.5 px-3">Tarehe</th>
-          <th class="py-2.5 px-3">Maelezo</th>
-          <th class="py-2.5 px-3">Kundi</th>
-          <th class="py-2.5 px-3">Kiasi (TZS)</th>
-          <th class="py-2.5 px-3">Hatua</th>
-        </tr>
-      </thead>
-      <tbody id="expenses-list" class="divide-y divide-slate-100"></tbody>
-    </table>
-  </div>
-</section>
     <!-- TAB 3: CREDITS & QUOTATIONS -->
     <section id="tab-credits" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <!-- Mikopo -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
         <div class="p-4 border-b border-slate-200 flex items-center justify-between">
           <div>
@@ -266,7 +307,6 @@
         <div id="credits-list" class="p-4 space-y-3"></div>
       </div>
 
-      <!-- Quotations -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
         <div class="p-4 border-b border-slate-200">
           <h2 class="font-bold text-slate-900">Nukuu za Bei (Quotations)</h2>
@@ -298,14 +338,14 @@
       </div>
 
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-bold text-slate-900">Historia ya Mauzo</h2>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-  <button type="button" onclick="setReportFilter('all')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Zote</button>
-  <button type="button" onclick="setReportFilter('today')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Leo</button>
-  <button type="button" onclick="setReportFilter('yesterday')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Jana</button>
-  <input type="date" id="custom-report-date" onchange="setReportFilter('custom')" class="px-2.5 py-1 text-xs border border-slate-300 rounded-lg text-slate-800" />
-</div>
+          <div class="flex gap-2 flex-wrap items-center">
+            <button type="button" onclick="setReportFilter('all')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Zote</button>
+            <button type="button" onclick="setReportFilter('today')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Leo</button>
+            <button type="button" onclick="setReportFilter('yesterday')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Jana</button>
+            <input type="date" id="custom-report-date" onchange="setReportFilter('custom')" class="px-2.5 py-1 text-xs border border-slate-300 rounded-lg text-slate-800" />
+          </div>
           <button type="button" id="reset-demo-btn" class="text-xs font-medium text-slate-500 hover:text-red-600">
             Rejesha Data za Mwanzo
           </button>
@@ -332,7 +372,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <div id="receipt-print-area" class="p-6 overflow-y-auto text-sm font-mono text-slate-800 space-y-3">
         <div class="text-center border-b border-dashed border-slate-300 pb-3">
-          <h3 class="text-base font-bold text-slate-900">DUKA LA HARDWARE</h3>
+          <h3 class="text-base font-bold text-slate-900">MNANKA HARDWARE</h3>
           <p class="text-xs text-slate-500">Vifaa vya Ujenzi &amp; Rangi</p>
           <p id="rec-meta" class="text-xs text-slate-600 mt-1"></p>
         </div>
@@ -444,6 +484,11 @@
   <script>
     (function () {
       const STORAGE_KEY = 'hardware_pos_state_v1';
+      const EXPENSES_KEY = 'hardware_expenses';
+      const PINS = {
+        cashier: '2221',
+        admin: '1806'
+      };
 
       const DEFAULT_PRODUCTS = [
         {
@@ -487,14 +532,14 @@
           stock: 8, lowStock: 10, altUnit: null
         },
         {
-          id: 'p9',sku: 'TIL-050', name: 'tiles 50x50', category: 'floor',
-          baseUnit: 'box', cost:30000,retail:50000,wholesale:45000,
-          stock:100,lowStock:50,altUnit: null
+          id: 'p9', sku: 'TIL-050', name: 'tiles 50x50', category: 'floor',
+          baseUnit: 'box', cost: 30000, retail: 50000, wholesale: 45000,
+          stock: 100, lowStock: 50, altUnit: null
         },
         {
-          id: 'p10',sku: 'TIL-002', name: 'sengenge', category: 'fencing',
-          baseUnit: 'mita', cost:8000,retail:12000,wholesale:10000,
-          stock:50,lowStock:50,altUnit: { name: 'Roll (100m)', factor: 100 }
+          id: 'p10', sku: 'TIL-002', name: 'sengenge', category: 'fencing',
+          baseUnit: 'mita', cost: 8000, retail: 12000, wholesale: 10000,
+          stock: 50, lowStock: 50, altUnit: { name: 'Roll (100m)', factor: 100 }
         }
       ];
 
@@ -503,7 +548,13 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.products)) return parsed;
+            if (parsed && Array.isArray(parsed.products)) {
+              return {
+                products: parsed.products,
+                sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+                quotes: Array.isArray(parsed.quotes) ? parsed.quotes : []
+              };
+            }
           }
         } catch (e) {}
         return {
@@ -511,6 +562,22 @@
           sales: [],
           quotes: []
         };
+      }
+
+      function loadExpenses() {
+        try {
+          const raw = localStorage.getItem(EXPENSES_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveExpenses() {
+        try {
+          localStorage.setItem(EXPENSES_KEY, JSON.stringify(expensesData));
+        } catch (e) {}
       }
 
       function saveState() {
@@ -525,6 +592,7 @@
 
       const initial = loadState();
       const state = {
+        role: null,
         activeTab: 'pos',
         priceMode: 'retail',
         selectedCategory: 'Zote',
@@ -534,6 +602,9 @@
         sales: initial.sales,
         quotes: initial.quotes
       };
+
+      let expensesData = loadExpenses();
+      let currentReportFilter = 'all';
 
       function fmt(num) {
         return 'TZS ' + Math.round(Number(num) || 0).toLocaleString('en-US');
@@ -550,6 +621,20 @@
           el.classList.add('opacity-0');
           setTimeout(() => el.remove(), 300);
         }, 2600);
+      }
+
+      function applyRolePermissions() {
+        const isAdmin = state.role === 'admin';
+        document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
+          el.classList.toggle('hidden', !isAdmin);
+        });
+        const badge = document.getElementById('active-user-badge');
+        if (badge) {
+          badge.textContent = isAdmin ? 'Akaunti: Admin (Mmiliki)' : 'Akaunti: Cashier (Muuzaji)';
+        }
+        if (!isAdmin && ['inventory', 'credits', 'reports'].includes(state.activeTab)) {
+          switchTab('pos');
+        }
       }
 
       function getUnitPrice(product, factor) {
@@ -629,34 +714,29 @@
           const stockBadge = outOfStock
             ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-100 text-red-700">Imeisha</span>'
             : isLow
-              ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">Chache: ${p.stock} ${p.baseUnit}</span>`
-              : `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700">Stoo: ${p.stock} ${p.baseUnit}</span>`;
+              ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">Baki ${p.stock} ${p.baseUnit}</span>`
+              : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700">${p.stock} ${p.baseUnit}</span>`;
 
           const altBtn = p.altUnit
-            ? `<button type="button" data-add="${p.id}" data-unit="${p.altUnit.name}" data-factor="${p.altUnit.factor}" ${p.stock < p.altUnit.factor ? 'disabled' : ''} class="add-cart-btn flex-1 px-2.5 py-2 rounded-lg border border-amber-500 text-amber-700 hover:bg-amber-50 text-xs font-semibold disabled:opacity-40">+ ${p.altUnit.name}</button>`
+            ? `<button type="button" ${outOfStock ? 'disabled' : ''} data-add="${p.id}" data-unit="${p.altUnit.name}" data-factor="${p.altUnit.factor}" class="add-cart-btn w-full mt-1.5 py-1.5 px-2.5 rounded-lg border border-amber-500/60 bg-amber-50 hover:bg-amber-100 disabled:opacity-40 text-amber-900 text-xs font-semibold">+ ${p.altUnit.name} (${fmt(basePrice * p.altUnit.factor)})</button>`
             : '';
 
           return `
-            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-2.5">
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <span class="text-[11px] font-mono text-slate-400">${p.sku}</span>
                   ${stockBadge}
                 </div>
-                <h3 class="font-bold text-slate-900 text-sm mt-1 leading-snug">${p.name}</h3>
-                <p class="text-xs text-slate-500 mt-0.5">${p.category}</p>
+                <h3 class="font-bold text-sm text-slate-900 mt-1">${p.name}</h3>
+                <p class="text-xs text-slate-500">${p.category}</p>
               </div>
               <div>
-                <div class="flex items-baseline justify-between mb-2">
-                  <span class="text-base font-extrabold text-slate-900">${fmt(basePrice)}</span>
-                  <span class="text-[11px] text-slate-500">/ ${p.baseUnit}</span>
-                </div>
-                <div class="flex gap-1.5">
-                  <button type="button" data-add="${p.id}" data-unit="${p.baseUnit}" data-factor="1" ${outOfStock ? 'disabled' : ''} class="add-cart-btn flex-1 px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-40">
-                    + ${p.baseUnit}
-                  </button>
-                  ${altBtn}
-                </div>
+                <p class="text-base font-extrabold text-slate-900">${fmt(basePrice)} <span class="text-xs font-normal text-slate-500">/ ${p.baseUnit}</span></p>
+                <button type="button" ${outOfStock ? 'disabled' : ''} data-add="${p.id}" data-unit="${p.baseUnit}" data-factor="1" class="add-cart-btn w-full mt-2 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-semibold">
+                  + Ongeza (${p.baseUnit})
+                </button>
+                ${altBtn}
               </div>
             </div>
           `;
@@ -744,6 +824,73 @@
         }).join('');
       }
 
+      function renderExpenses() {
+        const tbody = document.getElementById('expenses-list');
+        const totalEl = document.getElementById('total-expenses-amount');
+        if (!tbody || !totalEl) return;
+
+        let total = 0;
+        if (expensesData.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Hakuna matumizi yaliyorekodiwa bado.</td></tr>';
+        } else {
+          tbody.innerHTML = expensesData.map((item, idx) => {
+            const amt = parseFloat(item.amount) || 0;
+            total += amt;
+            return `
+              <tr>
+                <td class="py-2 px-3 text-slate-600">${item.date || ''}</td>
+                <td class="py-2 px-3 font-medium text-slate-900">${item.desc || ''}</td>
+                <td class="py-2 px-3 text-slate-600">${item.category || ''}</td>
+                <td class="py-2 px-3 font-semibold text-slate-900">${amt.toLocaleString('en-US')}</td>
+                <td class="py-2 px-3">
+                  <button type="button" onclick="deleteExpense(${idx})" class="text-red-600 hover:underline text-xs">Futa</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+        totalEl.textContent = fmt(total);
+      }
+
+      function addExpense() {
+        const descInput = document.getElementById('expense-desc');
+        const amountInput = document.getElementById('expense-amount');
+        const categoryInput = document.getElementById('expense-category');
+        const desc = (descInput.value || '').trim();
+        const amount = parseFloat(amountInput.value);
+        const category = categoryInput.value || 'Mengineyo';
+
+        if (!desc || isNaN(amount) || amount <= 0) {
+          alert('Tafadhali weka maelezo na kiasi sahihi.');
+          return;
+        }
+
+        expensesData.unshift({
+          id: Date.now(),
+          date: new Date().toLocaleDateString('sw-TZ'),
+          desc,
+          category,
+          amount
+        });
+
+        saveExpenses();
+        descInput.value = '';
+        amountInput.value = '';
+        renderExpenses();
+        showToast('Matumizi yamehifadhiwa.', 'success');
+      }
+
+      function deleteExpense(idx) {
+        if (!confirm('Una uhakika unataka kufuta matumizi haya?')) return;
+        expensesData.splice(idx, 1);
+        saveExpenses();
+        renderExpenses();
+        showToast('Matumizi yamefutwa.', 'success');
+      }
+
+      window.addExpense = addExpense;
+      window.deleteExpense = deleteExpense;
+
       function renderCreditsAndQuotes() {
         const credits = state.sales.filter(s => s.paymentMethod === 'Mkopo' && !s.paid);
         const totalCredit = credits.reduce((sum, s) => sum + s.total, 0);
@@ -785,58 +932,61 @@
           `).join('');
         }
       }
-let currentReportFilter = 'all';
 
-function setReportFilter(mode) {
-  currentReportFilter = mode;
-  renderReports();
-}
+      function setReportFilter(mode) {
+        currentReportFilter = mode;
+        renderReports();
+      }
+      window.setReportFilter = setReportFilter;
 
-function getSaleDayStr(s) {
-  if (s && s.dateStr) {
-    const m = String(s.dateStr).match(/(\d{4}-\d{2}-\d{2})/);
-    if (m) return m[0];
-  }
-  const raw = (s && (s.date || s.createdAt || s.timestamp)) || '';
-  const d = new Date(raw);
-  if (!isNaN(d.getTime())) {
-    const y = d.getFullYear();
-    const mo = String(d.getMonth() + 1).padStart(2, '0');
-    const da = String(d.getDate()).padStart(2, '0');
-    return `${y}-${mo}-${da}`;
-  }
-  return '';
-}
-      
-function getFilteredSales() {
-  const allSales= (typeof state !== 'undefined' && Array.isArray(state.sales)) ? state.sales : [];
-  if (currentReportFilter === 'all') return allSales;
-  const now = new Date();
-  const fmtLocal = (dt) => {
-    const y = dt.getFullYear();
-    const mo = String(dt.getMonth() + 1).padStart(2, '0');
-    const da = String(dt.getDate()).padStart(2, '0');
-    return `${y}-${mo}-${da}`;
-  };
+      function getSaleDayStr(s) {
+        if (s && s.isoDate) return String(s.isoDate).slice(0, 10);
+        if (s && s.dateStr) {
+          const m = String(s.dateStr).match(/(\d{4}-\d{2}-\d{2})/);
+          if (m) return m[0];
+        }
+        const raw = (s && (s.date || s.createdAt || s.timestamp)) || '';
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          const y = d.getFullYear();
+          const mo = String(d.getMonth() + 1).padStart(2, '0');
+          const da = String(d.getDate()).padStart(2, '0');
+          return `${y}-${mo}-${da}`;
+        }
+        return '';
+      }
 
-  const todayStr = fmtLocal(now);
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const yesterdayStr = fmtLocal(yesterday);
+      function getFilteredSales() {
+        const allSales = Array.isArray(state.sales) ? state.sales : [];
+        if (currentReportFilter === 'all') return allSales;
+        const now = new Date();
+        const fmtLocal = (dt) => {
+          const y = dt.getFullYear();
+          const mo = String(dt.getMonth() + 1).padStart(2, '0');
+          const da = String(dt.getDate()).padStart(2, '0');
+          return `${y}-${mo}-${da}`;
+        };
 
-  return allSales.filter((s) => {
-    const dayStr = getSaleDayStr(s);
-    if (!dayStr) return false;
-    if (currentReportFilter === 'today') return dayStr === todayStr;
-    if (currentReportFilter === 'yesterday') return dayStr === yesterdayStr;
-    if (currentReportFilter === 'custom') {
-      const picked = document.getElementById('custom-report-date')?.value;
-      return picked ? dayStr === picked : true;
-    }
-    return true;
-  });
-    
+        const todayStr = fmtLocal(now);
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        const yesterdayStr = fmtLocal(yesterday);
+
+        return allSales.filter((s) => {
+          const dayStr = getSaleDayStr(s);
+          if (!dayStr) return false;
+          if (currentReportFilter === 'today') return dayStr === todayStr;
+          if (currentReportFilter === 'yesterday') return dayStr === yesterdayStr;
+          if (currentReportFilter === 'custom') {
+            const picked = document.getElementById('custom-report-date')?.value;
+            return picked ? dayStr === picked : true;
+          }
+          return true;
+        });
+      }
+
       function renderReports() {
+        const filteredSales = getFilteredSales();
         const totalSales = filteredSales.reduce((sum, s) => sum + s.total, 0);
         const totalProfit = filteredSales.reduce((sum, s) => sum + s.profit, 0);
         const cashCollected = filteredSales
@@ -850,7 +1000,7 @@ function getFilteredSales() {
 
         const tbody = document.getElementById('sales-history-body');
         if (filteredSales.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Bado hakuna mauzo yaliyofanyika.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Hakuna mauzo kwa kichujio hiki.</td></tr>';
           return;
         }
         tbody.innerHTML = filteredSales.slice().reverse().map(s => `
@@ -906,7 +1056,6 @@ function getFilteredSales() {
           return;
         }
 
-        // Deduct stock
         for (const item of state.cart) {
           const prod = state.products.find(p => p.id === item.productId);
           if (!prod || prod.stock < item.qty * item.factor) {
@@ -919,10 +1068,12 @@ function getFilteredSales() {
           prod.stock -= item.qty * item.factor;
         });
 
+        const now = new Date();
         const sale = {
           id: 's_' + Date.now(),
           receiptNo: 'RIS-' + String(1001 + state.sales.length),
-          dateStr: new Date().toLocaleString('sw-TZ', { dateStyle: 'short', timeStyle: 'short' }),
+          isoDate: now.toLocaleDateString('en-CA'),
+          dateStr: now.toLocaleString('sw-TZ', { dateStyle: 'short', timeStyle: 'short' }),
           customer: customer,
           paymentMethod: payment,
           paid: payment !== 'Mkopo',
@@ -963,6 +1114,10 @@ function getFilteredSales() {
       }
 
       function switchTab(tabName) {
+        if (state.role !== 'admin' && ['inventory', 'credits', 'reports'].includes(tabName)) {
+          showToast('Sehemu hii ni ya Admin pekee.', 'error');
+          return;
+        }
         state.activeTab = tabName;
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
         document.getElementById('tab-' + tabName).classList.remove('hidden');
@@ -979,12 +1134,40 @@ function getFilteredSales() {
         renderProducts();
         renderCart();
         renderInventory();
+        renderExpenses();
         renderCreditsAndQuotes();
         renderReports();
         if (window.lucide) window.lucide.createIcons();
       }
 
-      // Event Listeners
+      // Login & Logout
+      document.getElementById('login-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const role = document.getElementById('user-role').value;
+        const pin = document.getElementById('login-pin').value.trim();
+        const errEl = document.getElementById('login-error');
+
+        if (PINS[role] && pin === PINS[role]) {
+          state.role = role;
+          errEl.classList.add('hidden');
+          document.getElementById('login-pin').value = '';
+          document.getElementById('login-screen').classList.add('hidden');
+          applyRolePermissions();
+          renderAll();
+          showToast(`Karibu (${role === 'admin' ? 'Admin' : 'Cashier'})!`, 'success');
+        } else {
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        state.role = null;
+        document.getElementById('login-pin').value = '';
+        document.getElementById('login-error').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+      });
+
+      // Navigation & POS Events
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
@@ -1178,125 +1361,8 @@ function getFilteredSales() {
       });
 
       renderAll();
-    }
-
-   <!-- Modal ya PIN ya Admin -->
-      
-      id="adminPinInput"
-      type="password"
-      inputmode="numeric"
-      placeholder="Weka PIN"
-      class
-
-        Ghairi
-
-<!-- Kitufe kidogo cha kufungua au kufunga Admin -->
-  let expensesData = JSON.parse(localStorage.getItem('hardware_expenses')) || [];
-
-  function renderExpenses() {
-    const tbody = document.getElementById('expenses-list');
-    const totalEl = document.getElementById('total-expenses-amount');
-    if (!tbody || !totalEl) return;
-
-    tbody.innerHTML = '';
-    let total = 0;
-
-    expensesData.forEach((item, idx) => {
-      total += Number(item.amount) || 0;
-      tbody.innerHTML += `
-        <tr>
-          <td class="py-2 px-3 text-slate-600">${item.date}</td>
-          <td class="py-2 px-3 font-medium text-slate-900">${item.desc}</td>
-          <td class="py-2 px-3 text-slate-600">${item.category}</td>
-          <td class="py-2 px-3 font-semibold text-slate-900">${Number(item.amount).toLocaleString()}</td>
-          <td class="py-2 px-3">
-            <button type="button" onclick="deleteExpense(${idx})" class="text-red-600 hover:underline text-xs">Futa</button>
-          </td>
-        </tr>
-      `;
-    });
-
-    totalEl.textContent = 'TZS ' + total.toLocaleString();
-  }
-
-  function addExpense() {
-    const descInput = document.getElementById('expense-desc');
-    const amountInput = document.getElementById('expense-amount');
-    const categoryInput = document.getElementById('expense-category');
-
-    const desc = descInput.value.trim();
-    const amount = parseFloat(amountInput.value);
-    const category = categoryInput.value;
-
-    if (!desc || isNaN(amount) || amount <= 0) {
-      alert('Tafadhali weka maelezo na kiasi sahihi.');
-      return;
-    }
-
-    expensesData.unshift({
-      id: Date.now(),
-      date: new Date().toLocaleDateString('sw-TZ'),
-      desc,
-      category,
-      amount
-    });
-
-    localStorage.setItem('hardware_expenses', JSON.stringify(expensesData));
-    descInput.value = '';
-    amountInput.value = '';
-    renderExpenses();
-  }
-
-  function deleteExpense(idx) {
-    if (!confirm('Una uhakika unataka kufuta matumizi haya?')) return;
-    expensesData.splice(idx, 1);
-    localStorage.setItem('hardware_expenses', JSON.stringify(expensesData));
-    renderExpenses();
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    renderExpenses();
-    document.querySelectorAll('.tab-btn[data-tab="expenses"]').forEach((btn) => {
-      btn.addEventListener('click', function () {
-        setTimeout(() => {
-          document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.add('hidden'));
-          const target = document.getElementById('tab-expenses');
-          if (target) target.classList.remove('hidden');
-        }, 0);
-      });
-    });
-  });
-</script>
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
 </body>
-  <!-- SKRINI YA LOG IN -->
-<div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-50 p-4">
-  <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6">
-    <div class="text-center mb-6">
-      <h2 class="text-2xl font-bold text-slate-800">Mnanka Hardware POS</h2>
-      <p class="text-sm text-slate-500 mt-1">Ingia kuendelea na mauzo</p>
-    </div>
-
-    <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700 mb-1">Aina ya Mtumiaji</label>
-        <select id="user-role" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600">
-          <option value="cashier">Cashier (Muuzaji)</option>
-          <option value="admin">Admin (Mmiliki)</option>
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-slate-700 mb-1">Nenosiri / PIN</label>
-        <input type="password" id="login-pin" required placeholder="Weka PIN yako" 
-               class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600" />
-      </div>
-
-      <p id="login-error" class="text-red-600 text-xs hidden">PIN uliyoweka si sahihi. Jaribu tena.</p>
-
-      <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition">
-        Ingia (Log In)
-      </button>
-    </form>
-  </div>
-</div>
 </html>
